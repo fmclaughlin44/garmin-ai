@@ -6,6 +6,16 @@ dashboard for an 8-week marathon block.
 
 `demo/index.html` — the same dashboard on synthetic data · Python · no framework, no build step
 
+**[▶ Live demo](https://fmclaughlin44.github.io/garmin-ai/)** (runs on synthetic data)
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/01-this-week.jpg" width="85%" alt="This week — the training plan and calendar"><br><br>
+  <img src="docs/screenshots/02-readiness.jpg" width="85%" alt="Recovery-readiness model and its trend"><br><br>
+  <img src="docs/screenshots/03-fitness-fatigue-form.jpg" width="85%" alt="Fitness, fatigue and form (CTL/ATL/TSB) and daily training load">
+</p>
+
 ---
 
 ## What it does
