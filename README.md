@@ -4,7 +4,7 @@ A nightly pipeline that pulls my Garmin Connect data, computes the training and
 recovery signals the watch doesn't give me, and renders a single self-contained
 dashboard for an 8-week marathon block.
 
-`demo/index.html` — the same dashboard on synthetic data · Python 3.12 · no framework, no build step
+`demo/index.html` — the same dashboard on synthetic data · Python · no framework, no build step
 
 ---
 
@@ -31,7 +31,7 @@ Every night it:
 
 ```mermaid
 flowchart LR
-  G[Garmin Connect API] -->|sync_garmin.py| S[(garmin/store/<br/>one JSON per day<br/>one per activity)]
+  G[Garmin Connect<br/>Personal API] -->|sync_personal.py| S[(garmin/store/<br/>one JSON per day<br/>one per activity)]
   MP[plan/marathon_plan.json<br/>hand-written source of truth] -->|import_plan.py| PJ[plan/plan.json]
   S --> SIG[signals.py]
   PJ --> SIG
@@ -51,8 +51,9 @@ stage can be run or debugged on its own.
 
 | File | Job |
 |---|---|
-| `login.py` | one-time Garmin auth, including the MFA handshake; stores a reusable token |
-| `sync_garmin.py` | Garmin API → `garmin/store/` plus readable markdown notes |
+| `sync_personal.py` | Garmin **Personal API** → `garmin/store/` — the current sync (official OAuth client) |
+| `garmin_personal.py` | Personal API client wrapper + mapping its payloads into the store's shape |
+| `sync_garmin.py`, `login.py` | legacy unofficial-library sync and its one-time MFA login, kept as a fallback |
 | `store.py` | the append-only store: one JSON file per day, one per activity |
 | `signals.py` | **the analytical core.** Store + plan → `web/data.json` |
 | `adapt.py` | matches activities to the plan, and adjusts today and tomorrow |
@@ -74,6 +75,21 @@ stage can be run or debugged on its own.
 | `launchd/` | the two scheduled jobs, kept in the repo alongside the code |
 
 ## The decisions worth explaining
+
+**The data comes from Garmin's official API, after the unofficial path broke.** The
+original sync used the community `garminconnect` library — the only option while
+Garmin had no public API. In 2026 Garmin's Cloudflare layer began closing
+unauthenticated connections mid-request, and the daily sync started failing with
+intermittent `RemoteDisconnected` errors; it survived only because the append-only
+store already held yesterday's data. Garmin then shipped an official **Personal
+API** — a documented, read-only OAuth interface to your own account, no partner
+approval — and the sync moved to it. `sync_personal.py` drives the official client,
+and `garmin_personal.py` maps its payloads into the store's existing shape, so
+nothing downstream changed. One wrinkle worth recording: the Personal API's sleep
+payload omits the overnight heart-rate series the nocturnal drop depends on, so that
+series is reconstructed from the day's full heart-rate stream filtered to the sleep
+window — validated against the old library's output, which it reproduces to within a
+sample.
 
 **The signals are computed in Python, not in the browser.** The interesting
 numbers need history: an acute:chronic workload ratio reads 28 days of training

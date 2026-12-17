@@ -30,6 +30,10 @@ import runlock
 
 BASE = Path(__file__).resolve().parent
 PY = str(BASE / ".venv" / "bin" / "python")
+# The Personal API client needs Python 3.12+, so its sync step runs under the
+# dedicated garmin312 env; everything else stays on .venv. Falls back to the
+# legacy garminconnect sync if that env is not present.
+PERSONAL_PY = Path("/opt/anaconda3/envs/garmin312/bin/python")
 LOG_DIR = BASE / "logs"
 MAX_LOG_BYTES = 512 * 1024
 RUN_MARKER = "=== PIPELINE RUN START ==="
@@ -52,9 +56,9 @@ def rotate_logs() -> None:
             pass  # a log we can't rotate is not a reason to skip the sync
 
 
-def step(name: str, args: list, required: bool = True) -> bool:
+def step(name: str, args: list, required: bool = True, py: str = None) -> bool:
     print(f"\n=== {name} ===", flush=True)
-    result = subprocess.run([PY, *args], cwd=str(BASE))
+    result = subprocess.run([py or PY, *args], cwd=str(BASE))
     if result.returncode == 0:
         return True
     message = f"{name} failed (exit {result.returncode})"
@@ -84,7 +88,12 @@ def main() -> None:
         print(f"{RUN_MARKER} {header}", file=sys.stderr, flush=True)
 
         if not args.skip_sync:
-            step("Sync Garmin", ["sync_garmin.py", "--days", str(args.days)], required=False)
+            if PERSONAL_PY.exists():
+                step("Sync (Personal API)", ["sync_personal.py", "--days", str(args.days)],
+                     required=False, py=str(PERSONAL_PY))
+            else:
+                step("Sync Garmin (legacy)", ["sync_garmin.py", "--days", str(args.days)],
+                     required=False)
 
         step("Compute signals", ["signals.py", "--print"])
         step("Match and adapt the plan", ["adapt.py"])

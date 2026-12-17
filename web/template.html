@@ -631,35 +631,6 @@
     </div>
   </header>
 
-  <nav class="navbar">
-    <div class="jump" id="jump"></div>
-    <div class="range">
-      <span class="lab">Range</span>
-      <div class="group" id="range-group"></div>
-    </div>
-  </nav>
-
-  <div class="health-banner" id="health-banner" hidden>
-    <div class="hb-head"><strong id="hb-summary"></strong>
-      <button type="button" class="btn" id="hb-toggle">Details</button></div>
-    <div class="hb-checks" id="hb-checks" hidden></div>
-  </div>
-
-  <div class="sleep-prompt" id="sleep-prompt" hidden>
-    <div class="sp-head">
-      <strong id="sp-title">Last night's sleep wasn't recorded</strong>
-      <button type="button" class="btn" id="sp-dismiss">Not now</button>
-    </div>
-    <div class="sp-body" id="sp-body"></div>
-    <div class="sp-form">
-      <label for="sp-hours">Hours slept</label>
-      <input type="number" id="sp-hours" step="0.25" min="0" max="24" placeholder="7.5"
-             inputmode="decimal">
-      <button type="button" class="btn primary" id="sp-log">Log it</button>
-    </div>
-    <div class="sp-result" id="sp-result" hidden></div>
-  </div>
-
   <!-- ============ 1. THIS WEEK ============ -->
   <section class="section" id="week">
     <div class="section-head">
@@ -702,6 +673,36 @@
       <p class="note" id="adapt-note" style="margin:12px 0 0"></p>
     </div>
   </section>
+
+
+  <nav class="navbar">
+    <div class="jump" id="jump"></div>
+    <div class="range">
+      <span class="lab">Range</span>
+      <div class="group" id="range-group"></div>
+    </div>
+  </nav>
+
+  <div class="health-banner" id="health-banner" hidden>
+    <div class="hb-head"><strong id="hb-summary"></strong>
+      <button type="button" class="btn" id="hb-toggle">Details</button></div>
+    <div class="hb-checks" id="hb-checks" hidden></div>
+  </div>
+
+  <div class="sleep-prompt" id="sleep-prompt" hidden>
+    <div class="sp-head">
+      <strong id="sp-title">Last night's sleep wasn't recorded</strong>
+      <button type="button" class="btn" id="sp-dismiss">Not now</button>
+    </div>
+    <div class="sp-body" id="sp-body"></div>
+    <div class="sp-form">
+      <label for="sp-hours">Hours slept</label>
+      <input type="number" id="sp-hours" step="0.25" min="0" max="24" placeholder="7.5"
+             inputmode="decimal">
+      <button type="button" class="btn primary" id="sp-log">Log it</button>
+    </div>
+    <div class="sp-result" id="sp-result" hidden></div>
+  </div>
 
   <!-- ============ 2. READINESS ============ -->
   <section class="section" id="readiness">
@@ -822,12 +823,21 @@
       <div id="chart-sleep"></div>
       <details class="tableview"><summary>Daily table — every recovery number</summary><div class="scroll-x" id="table-recovery"></div></details>
     </div>
+    <div class="card" id="weight-card">
+      <div class="chart-head">
+        <h2>Bodyweight</h2>
+        <span class="chart-note" data-range-label></span>
+      </div>
+      <div class="tiles" id="weight-tiles"></div>
+      <div id="chart-weight"></div>
+      <p class="note" id="weight-note" hidden></p>
+    </div>
   </section>
 
   <!-- ============ 5. MARATHON ============ -->
   <section class="section" id="marathon">
     <div class="section-head">
-      <h2>Marathon — Nov 15, 2026</h2>
+      <h2 id="mar-title">Race</h2>
       <span class="hint" id="mar-countdown"></span>
     </div>
     <div class="grid-side">
@@ -1873,12 +1883,62 @@ function renderTimeSeries(d) {
      { key: "stress_avg", label: "Stress", num: true }, { key: "steps", label: "Steps", num: true }],
     [...history].reverse());
 
+  // Bodyweight — redrawn in the same pass so it follows the range control.
+  renderWeight(d, tickStep);
+
   document.querySelectorAll("[data-range-label]").forEach((node) => {
     node.textContent = `last ${RANGE_DAYS} days`;
   });
 }
 
+function renderWeight(d, tickStep) {
+  const wt = d.weight || {};
+  const keys = windowKeys(wt.series || {});
+  const tiles = $("weight-tiles"), note = $("weight-note"), mount = $("chart-weight");
+  tiles.replaceChildren();
+  mount.replaceChildren();
+
+  if (!keys.length) {
+    note.hidden = false;
+    note.innerHTML = "No bodyweight logged yet — add one with <code>python3 log.py weight "
+      + ((d.meta && d.meta.as_of) || "YYYY-MM-DD") + " &lt;lb&gt;</code>. Every macro target scales off it.";
+    return;
+  }
+  note.hidden = true;
+
+  const latest = wt.latest || {};
+  if (has(latest.weight_lb)) {
+    const age = has(latest.age_days)
+      ? (latest.age_days === 0 ? "today" : latest.age_days + "d ago") : "";
+    tiles.appendChild(tile("Latest", latest.weight_lb.toFixed(1) + " lb",
+      [shortDate(latest.date), age].filter(Boolean).join(" · ")));
+  }
+  if (has(wt.change_30day)) {
+    const c = wt.change_30day;
+    tiles.appendChild(tile("30-day change", (c > 0 ? "+" : "") + c.toFixed(1) + " lb",
+      c < 0 ? "trending down" : c > 0 ? "trending up" : "flat", c < 0 ? "good" : undefined));
+  }
+  if (has(wt.trend_lb_per_week)) {
+    const t = wt.trend_lb_per_week;
+    tiles.appendChild(tile("Trend", (t > 0 ? "+" : "") + t.toFixed(2) + " lb/wk", "recent slope"));
+  }
+
+  if (keys.length >= 2) {
+    lineChart(mount, {
+      labels: keys.map(shortDate), height: 165, tickStep,
+      series: [{ name: "Weight", color: "var(--series-1)", values: keys.map((k) => wt.series[k]) }],
+      tipFn: (i) => `<div class="t-date">${keys[i]}</div>` + tipRow("Weight", wt.series[keys[i]].toFixed(1) + " lb"),
+    });
+  } else {
+    mount.appendChild(el("p", { class: "note" },
+      "One entry so far — the line appears once a second weight is logged."));
+  }
+}
+
 function renderMarathon(d) {
+  const _r = d.race || {};
+  $("mar-title").textContent = (_r.name || "Race")
+    + (_r.date ? " — " + utcDate(_r.date).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) : "");
   const p = d.projection || {}, f = d.fitness || {}, g = d.garmin || {};
   const days = (d.race || {}).days_to_race;
   $("mar-countdown").textContent = has(days)

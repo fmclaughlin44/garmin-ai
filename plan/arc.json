@@ -20,21 +20,21 @@
       "notes": "Firm dates — this block is defined by plan/marathon_plan.json."
     },
     {
-      "id": "winter-bulk",
-      "name": "Winter bulk",
+      "id": "winter-recomp",
+      "name": "Winter Recomp",
       "start": "2026-11-16",
       "end": "2027-02-28",
       "approximate": true,
-      "goal": "Add muscle and strength while holding a usable aerobic base",
-      "focus": ["hypertrophy", "progressive overload", "maintain ~20mi/wk running"],
+      "goal": "Recomposition \u2014 build strength and muscle while leaning out. Not a bulk.",
+      "focus": ["lifting-focused progressive overload", "hold a usable aerobic base", "slow recomposition"],
       "nutrition": {
-        "direction": "surplus",
-        "phase_kcal_offset": 500,
-        "protein_per_lb": 1.0,
-        "note": "A surplus, not a free-for-all. Running drops but doesn't stop, so maintenance stays higher than a pure lifting block would."
+        "direction": "slight deficit to maintenance",
+        "phase_kcal_offset": -150,
+        "protein_per_lb": 1.1,
+        "note": "Maintenance to a slight deficit \u2014 recomp, not bulk. Protein goes up to protect muscle while the deficit comes off easy and rest days; lifting drives the strength and size."
       },
-      "watch": ["bodyweight trend", "lifting progression", "resting HR (a bulk shouldn't raise it much)"],
-      "notes": "Starts the day after the marathon. The first 1-2 weeks are genuine recovery, not training."
+      "watch": ["bodyweight trend", "lifting progression", "strength retention in a deficit"],
+      "notes": "Lifting-focused block through winter. Running held at a maintenance base, not chased. Next race: Nagano Marathon (Apr 18, 2027)."
     },
     {
       "id": "ironman-build-2027",

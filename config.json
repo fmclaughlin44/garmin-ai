@@ -1,6 +1,6 @@
 {
   "_comment": "Athlete parameters that can't be derived from Garmin data. Anything left null is either measured from your own history or reported as unavailable -- nothing is guessed.",
-  "weight_lb": 180,
+  "weight_lb": 187,
   "protein_per_lb": 1.0,
   "_nutrition_comment": "Calorie targets are built from Garmin's MEASURED total daily energy expenditure (bmrKilocalories + activeKilocalories), not an estimated TDEE. Protein is held flat at protein_per_lb. Fat has a per-day floor in g/lb so it never drops to an unhealthy level; carbohydrate takes whatever calories are left, which is what makes hard days high-carb and easy days higher-fat automatically.",
   "deficit_by_day": {
@@ -35,7 +35,7 @@
   "ironman_2027": {
     "_comment": "Set date (YYYY-MM-DD) once the race is entered, and goal_time (H:MM:SS) if there is one. Leave them null and the section shows projections without a countdown rather than inventing a date.",
     "name": "Ironman (140.6)",
-    "date": null,
+    "date": "2027-09-12",
     "goal_time": null,
     "swim_miles": 2.4,
     "bike_miles": 112.0,

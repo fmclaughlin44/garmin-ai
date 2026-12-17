@@ -1493,6 +1493,63 @@ def latest_logged_weight(history: list):
     return None
 
 
+def weight_series(history: list, as_of: date, window_days: int = 180) -> dict:
+    """Bodyweight over time, from the manual log alone.
+
+    There is no connected scale on this account, so every figure arrives by hand
+    (log.py weight). Nothing is interpolated between entries -- a gap on the
+    chart is a real gap, not a smoothed line -- because the whole point of the
+    series is to show whether the number the macros scale off is still current.
+
+    Reports the dated points plus the trailing 30/90-day change and an
+    ordinary-least-squares slope in lb/week, so a cut or a bulk reads as a
+    direction rather than a single stale number.
+    """
+    start = (as_of - timedelta(days=window_days)).isoformat()
+    as_of_iso = as_of.isoformat()
+    points = [(h["date"], float(h["weight_lb"])) for h in history
+              if h.get("weight_lb") and start <= h["date"] <= as_of_iso]
+
+    if not points:
+        return {"series": {}, "latest": None, "change_30day": None,
+                "change_90day": None, "trend_lb_per_week": None, "count": 0,
+                "source": "manual log (python3 log.py weight)"}
+
+    series = {d: round(w, 1) for d, w in points}
+    latest_date, latest_w = points[-1]
+    latest_day = datetime.fromisoformat(latest_date).date()
+    age_days = (as_of - latest_day).days
+
+    def change_over(days_back: int):
+        cutoff = (latest_day - timedelta(days=days_back)).isoformat()
+        prior = [w for d, w in points if d <= cutoff]
+        return round(latest_w - prior[-1], 1) if prior else None
+
+    # Slope by least squares over the window, in lb/day, then scaled to a week.
+    trend = None
+    if len(points) >= 2:
+        base = datetime.fromisoformat(points[0][0]).date()
+        xs = [(datetime.fromisoformat(d).date() - base).days for d, _ in points]
+        ys = [w for _, w in points]
+        n = len(xs)
+        sx, sy = sum(xs), sum(ys)
+        denom = n * sum(x * x for x in xs) - sx * sx
+        if denom:
+            slope = (n * sum(x * y for x, y in zip(xs, ys)) - sx * sy) / denom
+            trend = round(slope * 7, 2)
+
+    return {
+        "series": series,
+        "latest": {"weight_lb": round(latest_w, 1), "date": latest_date,
+                   "age_days": age_days},
+        "change_30day": change_over(30),
+        "change_90day": change_over(90),
+        "trend_lb_per_week": trend,
+        "count": len(points),
+        "source": "manual log (python3 log.py weight)",
+    }
+
+
 def nutrition(plan_entry: dict, energy: dict, config: dict) -> dict:
     """Today's calorie and macro targets, built in a fixed order.
 
@@ -1790,6 +1847,7 @@ def build(as_of: date = None, days=None, activities=None, plan=None, config=None
         "form": form_info,
         "garmin": garmin_info,
         "fitness": fitness,
+        "weight": weight_series(history, as_of),
         "projection": _projection(fitness["projection"], garmin_info, race, goal_seconds),
         "adherence": adherence_info,
         # Dates with any recorded activity, so the plan view can mark a session
@@ -1934,7 +1992,7 @@ REQUIRED_TOP_LEVEL = [
     "meta", "race", "paces", "block", "today", "readiness", "recovery", "load",
     "form", "garmin", "fitness", "projection", "adherence", "nutrition",
     "nutrition_week", "triathlon", "plan_days", "completed_days", "perceived_load",
-    "arc",
+    "arc", "weight",
 ]
 REQUIRED_NESTED = {
     "meta": ["generated_at", "as_of", "data_through", "store_coverage", "hr_max",
@@ -1947,6 +2005,7 @@ REQUIRED_NESTED = {
     "projection": ["goal_seconds", "gap_seconds", "on_track"],
     "adherence": ["weeks"],
     "triathlon": ["reference_race", "ironman", "insights"],
+    "weight": ["series", "latest"],
 }
 
 

@@ -25,3 +25,12 @@ __pycache__/
 .pytest_cache/
 logs/
 .DS_Store
+
+# Raw Personal API samples (real health data — never commit)
+garmin/personal_api_samples/
+
+# Local bearer-token cache (credential — never commit)
+.apicache/
+
+# Local backups
+*.bak

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generated_at": "2026-10-02T15:04:57",
+    "generated_at": "2026-12-17T17:29:07",
     "as_of": "2026-10-21",
     "data_through": "2026-10-21",
     "store_coverage": {
@@ -1775,7 +1775,7 @@
         "energy": 6,
         "rpe": 4,
         "weight_lb": null,
-        "readiness_score": 80,
+        "readiness_score": 81,
         "readiness_band": "good"
       },
       {
@@ -3014,7 +3014,7 @@
         "band": "good"
       },
       "2026-09-22": {
-        "score": 80,
+        "score": 81,
         "band": "good"
       },
       "2026-09-23": {
@@ -4099,6 +4099,30 @@
       "candidates_considered": 21,
       "note": "Riegel extrapolation (exponent 1.06) from training runs of 5+ miles in the last 6 weeks. Riegel assumes a maximal effort, so a projection off training runs reads pessimistic \u2014 treat it as a floor, not a forecast."
     }
+  },
+  "weight": {
+    "series": {
+      "2026-08-19": 166.9,
+      "2026-08-26": 167.2,
+      "2026-09-02": 167.2,
+      "2026-09-09": 166.8,
+      "2026-09-16": 167.1,
+      "2026-09-23": 167.9,
+      "2026-09-30": 167.5,
+      "2026-10-07": 167.6,
+      "2026-10-14": 167.7,
+      "2026-10-21": 168.0
+    },
+    "latest": {
+      "weight_lb": 168.0,
+      "date": "2026-10-21",
+      "age_days": 0
+    },
+    "change_30day": 0.9,
+    "change_90day": null,
+    "trend_lb_per_week": 0.11,
+    "count": 10,
+    "source": "manual log (python3 log.py weight)"
   },
   "projection": {
     "predicted_seconds": 14299,
